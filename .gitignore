@@ -1,0 +1,8 @@
+# コンテナにマウントするディレクトリの中身（モデル・作業データ）を除外する。
+# Hugging Face にログインするとトークンが models/huggingface/token に保存されるので、
+# この除外は消さない（このリポジトリは public）。
+# ディレクトリ自体は .gitkeep で残す（無いと docker が root 所有で作ってしまう）。
+/models/*
+/work/*
+!/models/.gitkeep
+!/work/.gitkeep
