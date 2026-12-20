@@ -51,6 +51,10 @@ ENV UV_TORCH_BACKEND=auto
 # キャッシュを /work（マウント先）に置く。venv と同じファイルシステムなので
 # ハードリンクでき、コンテナを作り直してもダウンロードし直さずに済む
 ENV UV_CACHE_DIR=/work/.cache/uv
+# uv がダウンロードする Python（uv venv --python 3.12 など）も /work に置く。
+# 既定の ~/.local/share/uv/python はコンテナのレイヤーにあり、コンテナを作り直すと消えて、
+# その Python を指している venv が動かなくなる
+ENV UV_PYTHON_INSTALL_DIR=/work/.local/share/uv/python
 
 # Hugging Face / torch hub がダウンロードするモデルを /models（マウント先）に置く。
 # 既定の ~/.cache 以下はコンテナのレイヤーにあり、コンテナを作り直すと消える

@@ -53,6 +53,8 @@ docker builder prune    # どのイメージからも参照されていないビ
 - 古いイメージは自動では消えず、作り直すたびに 1 つ（約 2.3GB）残る。ビルドキャッシュは自動でも消えるが、ディスクの 1 割ほどに達するまでは残る。
 - 2 つのコマンドはホストの Docker 全体が対象で、ほかのプロジェクトの分も消える。ただしオプションなしで消えるのは、どこからも使われていないものだけ。
 
+uv がダウンロードした Python は `/work` にあるので、イメージを作り直しても更新されない。コンテナ内で `uv python upgrade` を実行して、パッチ版を上げる（venv は作り直さなくてよい）。
+
 ベースイメージのタグ（`FROM`）は固定していて、自動では上がらない。セキュリティ修正は `apt-get upgrade` で入るので、タグを上げなくても `--no-cache` で作り直せば取り込める。
 
 コンテナの隔離そのものを守っているのは、ホスト側のカーネル・Docker・NVIDIA Container Toolkit。こちらはホストで普段通りに更新する。
@@ -69,7 +71,7 @@ Ubuntu の版を上げたいときなど、必要になったときだけ手で�
    docker compose run --rm sandbox bash -c 'echo "$NVIDIA_REQUIRE_CUDA"' | tr ' ' '\n' | grep -oE '^cuda.*|driver>=[0-9]+' | sort -u
    ```
 
-Ubuntu の版が変わると Python のマイナー版も変わり、`work/` にある venv は動かなくなる。venv を作り直す。
+Ubuntu の版が変わるとシステムの Python のマイナー版も変わり、システムの Python で作った venv は動かなくなる。venv を作り直す。`uv venv --python 3.12` のように版を指定して作った venv は、uv がダウンロードした Python を使うので影響を受けない。
 
 ### 動作確認
 
@@ -92,7 +94,7 @@ docker compose down                 # 停止してコンテナを削除（デー
 | ホスト | コンテナ | 中身 |
 | --- | --- | --- |
 | `models/` | `/models` | Hugging Face と torch hub がダウンロードするモデル（`huggingface/`、`torch/`） |
-| `work/` | `/work` | ComfyUI などのツール、各ツールの venv、uv のキャッシュ（`.cache/uv`） |
+| `work/` | `/work` | ComfyUI などのツール、各ツールの venv、uv のキャッシュ（`.cache/uv`）、uv がダウンロードした Python（`.local/share/uv/python`） |
 
 `docker compose down` の後も残るのは、この2つのディレクトリに書かれたものだけ。中身は `.gitignore` で除外していて、コミットされない。
 
@@ -131,6 +133,7 @@ python -c "import torch; print(torch.cuda.is_available())"
 ```
 
 - `--listen 0.0.0.0` が無いと、ポートを公開してもホストから接続できない。これはコンテナ内の待ち受け設定で、ホスト側の公開先は `127.0.0.1` のままなので、LAN には公開されない。
+- システムの Python（3.14）に対応していないツールやカスタムノードがあるときは、`uv venv --python 3.12` のように版を指定する。uv がその版の Python を `/work/.local/share/uv/python` にダウンロードするので、コンテナを作り直しても venv は動く。
 - torch 系のパッケージは、torch と同じコマンドでまとめて入れる。別々に入れると CUDA ビルドが食い違い、import でエラーになることがある。
 - ComfyUI のモデルは `HF_HOME` ではなく `ComfyUI/models/` に置く（ホスト側では `work/ComfyUI/models/`）。
 
@@ -147,7 +150,7 @@ apt-get update && apt-get install -y ffmpeg
 
 入れたパッケージは `docker compose down` でコンテナごと消える。常に必要なものは `Dockerfile` の apt の行に足して再ビルドする。
 
-root で使うのは apt だけにする。`uv` は `ubuntu` で実行する。キャッシュの書き込み先（`/work/.cache/uv`）は root でも同じなので、root で実行すると root 所有のファイルができ、`ubuntu` から更新できなくなる。
+root で使うのは apt だけにする。`uv` は `ubuntu` で実行する。キャッシュと Python の書き込み先（`/work/.cache/uv`、`/work/.local/share/uv/python`）は root でも同じなので、root で実行すると root 所有のファイルができ、`ubuntu` から更新できなくなる。
 
 ## コンテナ・イメージの管理
 
