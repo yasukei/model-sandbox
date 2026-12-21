@@ -120,7 +120,7 @@ docker compose down                 # 停止してコンテナを削除（デー
 ```bash
 # ここからコンテナ内
 cd /work
-git clone https://github.com/comfyanonymous/ComfyUI.git
+git clone https://github.com/Comfy-Org/ComfyUI.git
 cd ComfyUI
 uv venv
 source .venv/bin/activate
